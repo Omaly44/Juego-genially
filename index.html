@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Quiz RAID Master</title>
+<style>
+body { font-family: Arial, sans-serif; text-align:center; background:#1b1b2f; color:#fff; margin:0; padding:20px; }
+h1 { margin-bottom:20px; }
+button { padding:10px 20px; margin:10px; font-size:16px; cursor:pointer; border-radius:5px; }
+#question { font-size:20px; margin:20px; }
+#score, #lives { font-size:18px; margin:10px; }
+#codigo { margin-top:20px; font-size:20px; color: yellow; }
+.correct { background: #28a745; color: #fff; }
+.wrong { background: #dc3545; color: #fff; }
+</style>
+</head>
+<body>
+<h1>Quiz RAID Master</h1>
+<div id="score">Puntos: 0</div>
+<div id="lives">Vidas: 3</div>
+<div id="question"></div>
+<div id="options"></div>
+<div id="codigo"></div>
+
+<script>
+let score = 0;
+let lives = 3;
+let current = 0;
+
+const questions = [
+  {q:"¿Qué RAID divide los datos entre discos para máxima velocidad pero sin redundancia?", 
+   options:["RAID 0","RAID 1","RAID 5","RAID 10"], 
+   answer:0},
+  {q:"¿Qué RAID copia exactamente un disco en otro para mayor seguridad?", 
+   options:["RAID 0","RAID 1","RAID 5","RAID 6"], 
+   answer:1},
+  {q:"¿Qué RAID tolera la caída de 1 disco y reparte datos y paridad?", 
+   options:["RAID 1","RAID 5","RAID 6","RAID 10"], 
+   answer:1},
+  {q:"¿Qué RAID combina velocidad (striping) y seguridad (mirroring)?", 
+   options:["RAID 0","RAID 1","RAID 5","RAID 10"], 
+   answer:3},
+  {q:"¿Qué RAID tolera la caída de 2 discos?", 
+   options:["RAID 5","RAID 6","RAID 10","RAID 01"], 
+   answer:1}
+];
+
+function showQuestion(){
+  if(current >= questions.length){
+    endGame();
+    return;
+  }
+  const q = questions[current];
+  document.getElementById("question").innerText = q.q;
+  const optsDiv = document.getElementById("options");
+  optsDiv.innerHTML = '';
+  q.options.forEach((opt,i)=>{
+    const btn = document.createElement("button");
+    btn.innerText = opt;
+    btn.onclick = ()=>checkAnswer(i);
+    optsDiv.appendChild(btn);
+  });
+}
+
+function checkAnswer(i){
+  const q = questions[current];
+  const optsDiv = document.getElementById("options");
+  const buttons = optsDiv.getElementsByTagName("button");
+  if(i === q.answer){
+    score += 10;
+    document.getElementById("score").innerText = "Puntos: "+score;
+    buttons[i].className = "correct";
+  } else {
+    lives--;
+    document.getElementById("lives").innerText = "Vidas: "+lives;
+    buttons[i].className = "wrong";
+    buttons[q.answer].className = "correct";
+  }
+  current++;
+  setTimeout(showQuestion,1000);
+}
+
+function endGame(){
+  const optsDiv = document.getElementById("options");
+  optsDiv.innerHTML='';
+  document.getElementById("question").innerText="¡Juego terminado!";
+  if(score >= questions.length*10){
+    document.getElementById("codigo").innerText="🎉 Código secreto RAID: RAID-MASTER-2026";
+  } else {
+    document.getElementById("codigo").innerText="Sigue estudiando RAID para desbloquear el código.";
+  }
+}
+
+// iniciar
+showQuestion();
+</script>
+</body>
+</html>
