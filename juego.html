@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Sala Blanca - Trasplante de Datos (Pro)</title>
+<style>
+body { font-family: 'Segoe UI', Arial; background:#0a0f14; color:#e6edf3; margin:0; }
+header { padding:16px; text-align:center; background:#0f1620; border-bottom:1px solid #1f2a36; }
+h1 { margin:0; font-size:22px; }
+.subtitle { font-size:13px; color:#9fb3c8; }
+
+.layout { display:flex; gap:20px; padding:20px; justify-content:center; }
+.panel { background:#0f1620; border:1px solid #1f2a36; border-radius:14px; padding:16px; width:280px; }
+.disk-title { font-weight:bold; margin-bottom:10px; }
+.tray { min-height:220px; display:flex; flex-wrap:wrap; justify-content:center; }
+.slot { border:1px dashed #2f3d4b; height:50px; margin:8px 0; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:16px; color:#8aa0b5; }
+
+.plato {
+  width:48px; height:48px; border-radius:50%;
+  background:linear-gradient(145deg,#cfd8dc,#90a4ae);
+  margin:6px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-size:14px; color:#000;
+  user-select: none;
+}
+
+.hud { display:flex; justify-content:center; gap:20px; padding:10px; }
+.badge { background:#13202b; padding:6px 10px; border-radius:8px; border:1px solid #243748; }
+
+#barWrap { height:6px;background:#243748;border-radius:6px;margin:10px auto;width:300px; }
+#bar { height:100%;width:0%;background:#7bd88f;border-radius:6px; }
+
+#message { text-align:center; margin-top:10px; min-height:20px; }
+.danger { color:#ff6b6b; }
+.ok { color:#7bd88f; }
+.warn { color:#ffd166; }
+
+button {
+  display:block; margin:15px auto;
+  padding:10px 16px; border-radius:10px;
+  border:1px solid #2b3b4a;
+  background:#12202a; color:#e6edf3;
+  cursor:pointer; font-size:14px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SALA BLANCA - TRASPLANTE DE DATOS</h1>
+  <div class="subtitle">Modo experto real: lógica + memoria</div>
+</header>
+
+<div class="hud">
+  <div class="badge">Tiempo: <span id="time">60</span>s</div>
+  <div class="badge">Errores: <span id="errors">0</span>/3</div>
+  <div class="badge">Progreso: <span id="progress">0</span>/6</div>
+</div>
+
+<div id="barWrap"><div id="bar"></div></div>
+
+<div class="layout">
+  <div class="panel">
+    <div class="disk-title">💿 Disco A</div>
+    <div class="tray" id="tray"></div>
+  </div>
+
+  <div class="panel">
+    <div class="disk-title">💾 Disco B</div>
+    <div id="slots"></div>
+  </div>
+</div>
+
+<div id="message" class="warn">Pulsa iniciar</div>
+<button onclick="startGame()">Iniciar</button>
+
+<script>
+const TOTAL = 6;
+let order = [];
+let placed = 0;
+let errors = 0;
+let timeLeft = 60;
+let timer = null;
+let started = false;
+let selected = null;
+
+const tray = document.getElementById('tray');
+const slots = document.getElementById('slots');
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function build(){
+  tray.innerHTML='';
+  slots.innerHTML='';
+  selected = null;
+
+  // Orden lógico 1 → 6
+  order = [...Array(TOTAL)].map((_,i)=>i+1);
+
+  // Mezclamos discos
+  const scrambled = shuffle([...order]);
+
+  scrambled.forEach(id=>{
+    const p=document.createElement('div');
+    p.className='plato';
+    p.dataset.id=id;
+
+    // 🔥 Algunos muestran número, otros "?"
+    p.innerText = Math.random() > 0.5 ? id : "?";
+
+    p.addEventListener('click', ()=>{
+      if(!started) return;
+
+      // Selección visual
+      document.querySelectorAll('.plato').forEach(x=>x.style.outline='none');
+      selected = p;
+      p.style.outline = "3px solid #7bd88f";
+    });
+
+    tray.appendChild(p);
+  });
+
+  order.forEach((id,idx)=>{
+    const s=document.createElement('div');
+    s.className='slot';
+    s.dataset.expect=id;
+
+    // Slot muestra número real
+    s.innerText = id;
+
+    s.addEventListener('click', ()=>{
+      if(!selected || !started) return;
+      if(s.querySelector('.plato')) return;
+
+      const got = selected.dataset.id;
+      const expected = s.dataset.expect;
+
+      if(expected === got){
+        s.innerHTML='';
+        s.appendChild(selected);
+        selected.innerText = "✔";
+        selected.style.outline='none';
+        selected = null;
+
+        placed++;
+        updateHUD();
+        setMsg('Correcto', 'ok');
+
+        if(placed === TOTAL) win();
+      } else {
+        errors++;
+        s.style.border = "1px solid red";
+        setTimeout(()=> s.style.border="", 500);
+
+        updateHUD();
+        setMsg('Error', 'danger');
+
+        if(errors >= 3) fail('Demasiados errores');
+      }
+    });
+
+    slots.appendChild(s);
+  });
+}
+
+function updateHUD(){
+  document.getElementById('errors').innerText = errors;
+  document.getElementById('progress').innerText = placed;
+  document.getElementById('bar').style.width = (placed/TOTAL*100)+"%";
+}
+
+function tick(){
+  timeLeft--;
+  document.getElementById('time').innerText = timeLeft;
+
+  if(timeLeft <= 10){
+    document.getElementById('time').style.color = '#ff6b6b';
+  }
+
+  if(timeLeft<=0) fail('Tiempo agotado');
+}
+
+function startGame(){
+  placed=0; errors=0; timeLeft=60; started=true;
+  updateHUD();
+  document.getElementById('time').innerText = timeLeft;
+  document.getElementById('time').style.color = '';
+
+  build();
+  clearInterval(timer);
+  timer = setInterval(tick,1000);
+  setMsg('Iniciado...', 'warn');
+}
+
+function setMsg(txt,cls){
+  const m=document.getElementById('message');
+  m.className = cls;
+  m.innerText = txt;
+}
+
+function genCode(){
+  return 'SILK-' + Math.random().toString(36).substring(2,10).toUpperCase();
+}
+
+function win(){
+  clearInterval(timer);
+  started=false;
+  const code = genCode();
+  setMsg('✔ COMPLETADO - Código: ' + code, 'ok');
+}
+
+function fail(reason){
+  clearInterval(timer);
+  started=false;
+  setMsg(reason, 'danger');
+}
+
+build();
+</script>
+
+</body>
+</html>
